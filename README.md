@@ -16,6 +16,12 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+### Local dummy announcement and popup banner
+
+In development, when `DATABASE_URL` is not configured, `/api/announcement` and `/api/popup-banner` automatically return local dummy data so the running text and image popup can be tested. To force it on explicitly, add `LOCAL_DUMMY_DATA=true` to `.env.local`; use `LOCAL_DUMMY_DATA=false` to disable it. The dummy data is development-only and is never returned in production.
+
+The image popup is edited separately in Admin → Popup Banner. Upload up to 8 images, preview/remove them, then save. The popup itself contains only the images and the close button.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

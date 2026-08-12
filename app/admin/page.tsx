@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CAMERAS, type CameraName, type CameraStatus, type CalendarDayStatus, type ManualOverrides } from "@/lib/cameras";
 import AnnouncementEditor from "@/components/AnnouncementEditor";
 import { cloneDefaultPricelistRows, type PricelistRow } from "@/lib/pricelist-data";
+import PopupBannerEditor from "@/components/PopupBannerEditor";
 import PromoEditor from "@/components/PromoEditor";
 
 type CameraBookings = Record<string, CalendarDayStatus>;
@@ -128,7 +129,7 @@ async function safeJson<T>(response: Response): Promise<T | null> {
 export default function AdminPage() {
   const [checkingSession, setCheckingSession] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
-  const [adminView, setAdminView] = useState<"override" | "pricelist" | "promo" | "announcement">("override");
+  const [adminView, setAdminView] = useState<"override" | "pricelist" | "promo" | "announcement" | "popup-banner">("override");
   const [navOpen, setNavOpen] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -323,7 +324,7 @@ export default function AdminPage() {
     setMessage(null);
   }
 
-  function switchAdminView(view: "override" | "pricelist" | "promo" | "announcement") {
+  function switchAdminView(view: "override" | "pricelist" | "promo" | "announcement" | "popup-banner") {
     setAdminView(view);
     setNavOpen(false);
   }
@@ -540,6 +541,15 @@ export default function AdminPage() {
                   >
                     Announcement
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => switchAdminView("popup-banner")}
+                    className={`block w-full px-4 py-3 text-left text-sm transition ${
+                      adminView === "popup-banner" ? "bg-pink-50 text-pink-700" : "text-zinc-700 hover:bg-pink-50"
+                    }`}
+                  >
+                    Popup Banner
+                  </button>
                 </div>
               ) : null}
             </div>
@@ -563,7 +573,7 @@ export default function AdminPage() {
 
       <div
         className={`mx-auto grid w-full max-w-[1720px] grid-cols-1 gap-4 p-3 sm:p-6 lg:h-[calc(100vh-80px)] lg:grid-cols-[1.15fr_0.95fr] lg:overflow-hidden ${
-          adminView === "promo" || adminView === "announcement" ? "hidden" : ""
+          adminView === "promo" || adminView === "announcement" || adminView === "popup-banner" ? "hidden" : ""
         }`}
       >
         <section className={`relative rounded-[24px] border border-pink-100 bg-white p-3 shadow-[0_8px_24px_rgba(247,108,156,0.08)] sm:p-5 ${adminView === "override" ? "" : "hidden"}`}>
@@ -850,6 +860,7 @@ export default function AdminPage() {
 
       {adminView === "promo" ? <PromoEditor /> : null}
       {adminView === "announcement" ? <AnnouncementEditor /> : null}
+      {adminView === "popup-banner" ? <PopupBannerEditor /> : null}
     </main>
   );
 }

@@ -1,6 +1,6 @@
 # Agent Memory
 
-Last updated: 2026-05-20
+Last updated: 2026-08-11
 
 ## Project Snapshot
 
@@ -62,6 +62,33 @@ Last updated: 2026-05-20
   - `POST /api/promo/consume`
 - Promo quota decreases when booking flow consumes promo for the selected date.
 
+## Announcement / Running Text
+
+- The running-text announcement is separate from the image popup banner.
+- Announcement editor exists in `/admin` under `Announcement`.
+- Announcement data is stored in DB via:
+  - `lib/announcement-data.ts`
+  - `lib/announcement-store.ts`
+- Public API: `GET /api/announcement`.
+- Do not use the Announcement fields to configure the image popup.
+
+## Popup Banner
+
+- Image popup editor exists in `/admin` under `Popup Banner`.
+- Popup banner supports up to 8 uploaded images, with a maximum of 8 MB per image.
+- The frontend popup contains images only and a top-right `X` close button; do not add title or running-text content to the popup.
+- Popup images are shown in a responsive grid when multiple images are active.
+- Popup banner data is stored separately via:
+  - `lib/popup-banner-data.ts`
+  - `lib/popup-banner-store.ts`
+- API routes:
+  - `GET /api/popup-banner`
+  - `GET/PUT /api/admin/popup-banner`
+- Uploaded images are sent as data URLs and persisted in the popup banner record. Preserve the image-count validation when changing the editor or API.
+- In local development without `DATABASE_URL`, `/api/popup-banner` uses the in-memory dummy banner from `lib/local-dummy-data.ts`.
+- `LOCAL_DUMMY_DATA=false` disables local dummy data; local dummy edits reset when the dev server restarts.
+- Keep the popup independently dismissible; changing the active banner record should allow the new banner to appear again.
+
 ## Modal / Popup Rules
 
 - These modals exist and should remain scrollable internally:
@@ -69,6 +96,7 @@ Last updated: 2026-05-20
   - Photo Gallery
   - Pricelist
   - Peraturan Booking
+- The Popup Banner is a separate image-only entry popup and is not part of the running-text announcement bar.
 - Each modal uses a bottom-sheet style with fit-scale logic for small screens.
 - Modal content should still scroll when content exceeds screen height.
 
@@ -102,6 +130,8 @@ Last updated: 2026-05-20
   - Override
   - Pricelist
   - Promo
+  - Announcement
+  - Popup Banner
 - Only one admin section is shown at a time.
 
 ## Booking Form
@@ -118,3 +148,4 @@ Last updated: 2026-05-20
 - If a layout starts feeling broken on some phone sizes, check the scale-fit wrapper first.
 - If scroll stops working, check the modal/page `overflow-hidden` rules and the internal scroll viewport.
 - If gallery photos need to show again, restore the commented Drive file IDs in `components/PhotoGalleryModal.tsx`.
+- If the popup is clipped on mobile, preserve the `Viewport` metadata in `app/layout.tsx` and the viewport-safe width in `components/PopupBannerModal.tsx`.

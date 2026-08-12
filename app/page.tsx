@@ -8,12 +8,14 @@ import CaraBookModal from "@/components/CaraBookModal";
 import Header from "@/components/Header";
 import PhotoGalleryModal from "@/components/PhotoGalleryModal";
 import PricelistModal from "@/components/PricelistModal";
+import PopupBannerModal from "@/components/PopupBannerModal";
 import RulesModal from "@/components/RulesModal";
 import SelectedDateCard from "@/components/SelectedDateCard";
 import StickyBookButton from "@/components/StickyBookButton";
 import TopTabs from "@/components/TopTabs";
 import { type CameraKey } from "@/components/booking-form";
 import { type PromoCampaign } from "@/lib/promo-data";
+import { type PopupBannerRecord } from "@/lib/popup-banner-data";
 
 type BookingResponse = {
   cameraBookings?: CameraBookings;
@@ -32,6 +34,11 @@ type AnnouncementResponse = {
     isActive?: boolean;
     updatedAt?: string;
   } | null;
+  error?: string;
+};
+
+type PopupBannerResponse = {
+  banner?: PopupBannerRecord | null;
   error?: string;
 };
 
@@ -68,6 +75,10 @@ function toReadableDate(dateKey: string): string {
   }).format(date);
 }
 
+function popupBannerKey(banner: PopupBannerRecord): string {
+  return `${banner.id}:${banner.updatedAt}`;
+}
+
 export default function Home() {
   const isFetchingRef = useRef(false);
   const homeShellRef = useRef<HTMLDivElement | null>(null);
@@ -75,6 +86,7 @@ export default function Home() {
   const lastUpdatedAtRef = useRef<string | null>(null);
   const homeBaselineHeightRef = useRef<number | null>(null);
   const [homeScale, setHomeScale] = useState(1);
+  const dismissedPopupBannerKeyRef = useRef<string | null>(null);
 
   const scrollPageTo = useCallback((target: "top" | "bottom") => {
     if (typeof window === "undefined") return;
@@ -111,6 +123,8 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
   const [isGestureRefreshing, setIsGestureRefreshing] = useState(false);
   const [announcementText, setAnnouncementText] = useState<string | null>(null);
+  const [popupBanner, setPopupBanner] = useState<PopupBannerRecord | null>(null);
+  const [showPopupBanner, setShowPopupBanner] = useState(false);
   const [promoDates, setPromoDates] = useState<string[]>([]);
   const [promoRows, setPromoRows] = useState<PromoCampaign[]>([]);
   const [activeMonth, setActiveMonth] = useState(() => {
@@ -181,9 +195,32 @@ export default function Home() {
       if (!response.ok) throw new Error(json.error || "Gagal memuat announcement.");
 
       const nextAnnouncement = json.announcement;
-      setAnnouncementText(nextAnnouncement?.isActive && nextAnnouncement.text?.trim() ? nextAnnouncement.text : null);
+      const nextAnnouncementText = nextAnnouncement?.isActive && nextAnnouncement.text?.trim() ? nextAnnouncement.text.trim() : null;
+      setAnnouncementText(nextAnnouncementText);
     } catch {
       // ignore announcement loading failure
+    }
+  }, []);
+
+  const loadPopupBanner = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const response = await fetch("/api/popup-banner", { cache: "no-store", signal });
+      const json = (await response.json()) as PopupBannerResponse;
+      if (!response.ok) throw new Error(json.error || "Gagal memuat popup banner.");
+
+      const nextPopupBanner = json.banner?.isActive && json.banner.imageUrls.length ? json.banner : null;
+      setPopupBanner(nextPopupBanner);
+
+      if (!nextPopupBanner) {
+        dismissedPopupBannerKeyRef.current = null;
+        setShowPopupBanner(false);
+        return;
+      }
+
+      const nextKey = popupBannerKey(nextPopupBanner);
+      if (dismissedPopupBannerKeyRef.current !== nextKey) setShowPopupBanner(true);
+    } catch {
+      // ignore popup banner loading failure
     }
   }, []);
 
@@ -258,6 +295,16 @@ export default function Home() {
       window.clearInterval(interval);
     };
   }, [loadAnnouncement]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadPopupBanner(controller.signal);
+    const interval = window.setInterval(() => void loadPopupBanner(), 15 * 1000);
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+    };
+  }, [loadPopupBanner]);
 
   useEffect(() => {
     const checkForRemoteUpdate = async () => {
@@ -574,6 +621,16 @@ export default function Home() {
         selectedDateRaw={selectedDate || ""}
         selectedTime={selectedTime}
         selectedCamera={selectedCamera}
+      />
+
+      <PopupBannerModal
+        key={popupBanner ? popupBannerKey(popupBanner) : "no-banner"}
+        open={showPopupBanner}
+        banner={popupBanner}
+        onClose={() => {
+          dismissedPopupBannerKeyRef.current = popupBanner ? popupBannerKey(popupBanner) : null;
+          setShowPopupBanner(false);
+        }}
       />
 
       <CaraBookModal
