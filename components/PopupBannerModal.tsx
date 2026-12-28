@@ -1,5 +1,6 @@
 "use client";
 
+import CloseButton from "@/components/CloseButton";
 import { useEffect, useState } from "react";
 
 import type { PopupBannerRecord } from "@/lib/popup-banner-data";
@@ -58,18 +59,8 @@ export default function PopupBannerModal({ open, banner, onClose }: PopupBannerM
         aria-label="Popup banner Megapixelv"
         onClick={(event) => event.stopPropagation()}
       >
+        <CloseButton label="Tutup popup banner" onClose={onClose} overlay />
         <div className="relative max-h-[78dvh] overflow-y-auto bg-[#FFF1F6] p-2">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup popup banner"
-            className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-pink-700 shadow-sm transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400 focus-visible:ring-offset-2"
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-              <path d="m6 6 12 12M18 6 6 18" />
-            </svg>
-          </button>
-
           {imageCount > 1 ? (
             <div
               className="relative"

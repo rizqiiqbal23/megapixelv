@@ -1,5 +1,6 @@
 "use client";
 
+import CloseButton from "@/components/CloseButton";
 import { useEffect, useRef, useState } from "react";
 
 import { cloneDefaultPricelistRows, type PricelistRow } from "@/lib/pricelist-data";
@@ -94,24 +95,18 @@ export default function PricelistModal({ open, onClose }: PricelistModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 bg-black/35" onClick={onClose}>
-      <div className="absolute inset-0 overflow-hidden" onClick={(e) => e.stopPropagation()}>
+      <div className="absolute inset-x-0 bottom-0 h-[88dvh] overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div
           ref={shellRef}
-          className="absolute bottom-0 left-0 right-0 flex h-[100dvh] origin-bottom flex-col overflow-hidden rounded-t-3xl bg-white p-4 shadow-2xl"
+          className="absolute bottom-0 left-0 right-0 flex h-full origin-bottom flex-col overflow-hidden rounded-t-3xl bg-white p-4 shadow-2xl"
           style={panelScale < 1 ? { transform: `scale(${panelScale})`, width: `${100 / panelScale}%`, left: `${(100 - 100 / panelScale) / 2}%` } : undefined}
         >
           <div className="mx-auto mb-3 h-1.5 w-14 rounded-full bg-pink-100" />
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
             <h3 className="text-lg font-semibold text-pink-700">Pricelist</h3>
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-full border border-pink-200 bg-white px-3 py-1 text-[11px] font-medium text-pink-700"
-            >
-              Kembali
-            </button>
+            <CloseButton label="Tutup Pricelist" onClose={onClose} />
           </div>
-          <div className="flex-1 overflow-y-auto pr-1">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
             <div className="overflow-hidden rounded-2xl border border-[#F9D4E4]">
               <table className="w-full text-sm">
                 <thead className="bg-gradient-to-r from-pink-100 to-[#FFF0F7] text-pink-700">

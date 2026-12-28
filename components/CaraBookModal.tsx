@@ -1,3 +1,4 @@
+import CloseButton from "@/components/CloseButton";
 ﻿type CaraBookModalProps = {
   open: boolean;
   onClose: () => void;
@@ -17,20 +18,14 @@ export default function CaraBookModal({ open, onClose }: CaraBookModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 bg-black/35" onClick={onClose}>
-      <div className="absolute bottom-0 left-0 right-0 flex h-[100dvh] flex-col overflow-hidden rounded-t-3xl bg-white p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="absolute bottom-0 left-0 right-0 flex h-[88dvh] flex-col overflow-hidden rounded-t-3xl bg-white p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="mx-auto mb-3 h-1.5 w-14 rounded-full bg-pink-100" />
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
           <h3 className="text-lg font-semibold text-pink-700">Cara Book</h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full border border-pink-200 bg-white px-3 py-1 text-[11px] font-medium text-pink-700"
-          >
-            Kembali
-          </button>
+          <CloseButton label="Tutup Cara Book" onClose={onClose} />
         </div>
 
-        <div className="flex-1 overflow-y-auto pr-1">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
           <div className="mb-3 rounded-2xl border border-pink-200 bg-pink-50 px-3 py-2 text-sm text-pink-700">
             💖 klik tanggal yang kamu mau, pilih kamera, lalu BOOK! 📸💕
           </div>

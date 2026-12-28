@@ -1,5 +1,6 @@
 "use client";
 
+import CloseButton from "@/components/CloseButton";
 import { useLayoutEffect, useRef } from "react";
 import CameraCard, { type CameraAvailability } from "@/components/CameraCard";
 import { PICKUP_TIMES, cameraLabel, openBookingForm, type CameraKey } from "@/components/booking-form";
@@ -56,16 +57,9 @@ export default function SelectedDateCard({
 
   return (
     <section className="relative rounded-3xl border border-pink-100 bg-white p-4 shadow-[0_10px_25px_rgba(246,79,139,0.08)]">
-      <button
-        type="button"
-        onClick={onCloseSelectedDate}
-        className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full border border-pink-200 bg-white text-[11px] font-bold text-pink-500 shadow-sm transition hover:bg-pink-50"
-        aria-label="Tutup status kamera"
-      >
-        ×
-      </button>
+      <CloseButton label="Tutup status kamera" onClose={onCloseSelectedDate} overlay />
 
-      <div className="mb-3 flex items-center gap-2 pr-8 text-pink-600">
+      <div className="mb-3 flex items-center gap-2 pr-11 text-pink-600">
         <span>{CALENDAR_ICON}</span>
         <h3 className="text-sm font-semibold text-[#333333] sm:text-base">{selectedDateLabel}</h3>
       </div>
