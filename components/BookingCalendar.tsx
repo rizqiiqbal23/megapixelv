@@ -128,7 +128,7 @@ export default function BookingCalendar({
   const promoSet = new Set(promoDates);
 
   return (
-    <section className="rounded-3xl border border-pink-100 bg-white p-4 shadow-[0_10px_25px_rgba(246,79,139,0.08)]">
+    <section className="booking-calendar rounded-3xl border border-pink-100 bg-white p-4 shadow-[0_10px_25px_rgba(246,79,139,0.08)]">
       <div className="mb-2 flex items-center justify-between gap-1">
         <button
           type="button"
@@ -180,10 +180,10 @@ export default function BookingCalendar({
         ))}
       </div>
 
-      <div className="grid grid-cols-7 gap-1.5">
+      <div className="booking-days grid auto-rows-[3.5rem] grid-cols-7 gap-1.5">
         {cells.map((cell) => {
           if (!cell.day) {
-            return <div key={cell.key} className="h-14 rounded-xl bg-pink-50/40" />;
+            return <div key={cell.key} className="rounded-xl bg-pink-50/40" />;
           }
 
           const dateKey = toDateKey(year, month, cell.day);
@@ -194,7 +194,7 @@ export default function BookingCalendar({
                 type="button"
                 disabled
                 aria-label={dateKey + " sudah lewat"}
-                className="grid h-14 cursor-not-allowed place-items-center rounded-xl border border-[#f3e8ed] bg-linear-to-b from-[#fdf9fb] to-[#faf3f7] text-sm font-medium tabular-nums text-[#99818e]"
+                className="grid cursor-not-allowed place-items-center rounded-xl border border-[#f3e8ed] bg-linear-to-b from-[#fdf9fb] to-[#faf3f7] text-sm font-medium tabular-nums text-[#99818e]"
               >
                 <span className="relative leading-none after:absolute after:inset-x-[-2px] after:top-1/2 after:h-px after:-rotate-12 after:rounded-full after:bg-[#c69aaf]">
                   {cell.day}
@@ -218,14 +218,14 @@ export default function BookingCalendar({
               aria-current={isToday ? "date" : undefined}
               aria-pressed={isSelected}
               onClick={() => onSelectDate(dateKey)}
-              className={`relative flex h-14 flex-col items-start justify-center gap-1 rounded-xl border px-1 transition-colors ${hasPromo ? "max-[380px]:pt-3" : ""} ${
+              className={`relative flex flex-col items-start justify-center gap-1 rounded-xl border px-1 transition-colors ${hasPromo ? "max-[380px]:pt-3" : ""} ${
                 holiday ? HOLIDAY_STYLE + " cursor-not-allowed" : getDayTypeClass(dayType)
               } ${isToday ? "ring-2 ring-pink-500 ring-offset-1" : ""} ${
                 isSelected ? "outline-2 -outline-offset-2 outline-pink-700" : ""
               }`}
             >
               {hasPromo && (
-                <span className="absolute -top-px right-0.5">
+                <span className="promo-marker absolute -top-px right-0.5">
                   <PromoRibbon />
                   <span className="sr-only">Promo</span>
                 </span>

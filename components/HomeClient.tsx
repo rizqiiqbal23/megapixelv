@@ -431,13 +431,14 @@ export default function HomeClient({
 
       <div
         data-booking-viewport
+        data-fit-calendar={!selectedDate && carousel.slides.length > 0 ? "" : undefined}
         ref={scrollViewportRef}
         className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain"
       >
-        <div className="mx-auto w-full max-w-[420px] px-3">
+        <div className="booking-layout mx-auto w-full max-w-[420px] px-3">
           <TopTabs active={activeTab} actions={menuActions} />
 
-          <div className="mt-3 space-y-3">
+          <div className="booking-content mt-3 space-y-3">
             <BookingCalendar
               today={today}
               activeMonth={activeMonth}
