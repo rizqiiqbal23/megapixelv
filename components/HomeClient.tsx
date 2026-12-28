@@ -13,7 +13,7 @@ import PopupBannerModal from "@/components/PopupBannerModal";
 import RulesModal from "@/components/RulesModal";
 import SelectedDateCard from "@/components/SelectedDateCard";
 import StickyBookButton from "@/components/StickyBookButton";
-import TopTabs from "@/components/TopTabs";
+import TopTabs, { type MenuId } from "@/components/TopTabs";
 import { type CameraKey } from "@/components/booking-form";
 import { type PromoCampaign } from "@/lib/promo-data";
 import { type PopupBannerRecord } from "@/lib/popup-banner-data";
@@ -92,6 +92,8 @@ function toReadableDate(dateKey: string): string {
   }).format(date);
 }
 
+const DISMISSED_BANNER_KEY = "popup_dismissed";
+
 function popupBannerKey(banner: PopupBannerRecord): string {
   return `${banner.id}:${banner.updatedAt}`;
 }
@@ -165,7 +167,7 @@ export default function HomeClient({
   const [showRules, setShowRules] = useState(false);
   const [showCaraBook, setShowCaraBook] = useState(false);
   const [showPhotoGallery, setShowPhotoGallery] = useState(false);
-  const [activeTab, setActiveTab] = useState<"cara-book" | "photo-gallery" | "pricelist" | "rules" | null>(null);
+  const [activeTab, setActiveTab] = useState<MenuId | null>(null);
 
   const loadPromos = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -207,13 +209,18 @@ export default function HomeClient({
       setPopupBanner(nextPopupBanner);
 
       if (!nextPopupBanner) {
-        dismissedPopupBannerKeyRef.current = null;
         setShowPopupBanner(false);
         return;
       }
 
       const nextKey = popupBannerKey(nextPopupBanner);
-      if (dismissedPopupBannerKeyRef.current !== nextKey) setShowPopupBanner(true);
+      let dismissed = dismissedPopupBannerKeyRef.current === nextKey;
+      try {
+        dismissed ||= localStorage.getItem(DISMISSED_BANNER_KEY) === nextKey;
+      } catch {
+        // Storage can be blocked. Keep the in-memory dismissal for this page.
+      }
+      setShowPopupBanner(!dismissed);
     } catch {
       // ignore popup banner loading failure
     }
@@ -500,9 +507,13 @@ export default function HomeClient({
       >
         <div className="mx-auto w-full max-w-[420px] px-3">
           <TopTabs
-            active={activeTab === "cara-book" ? "cara-book" : activeTab === "photo-gallery" ? "photo-gallery" : null}
-            onOpenCaraBook={openCaraBookModal}
-            onOpenPhotoGallery={openPhotoGalleryModal}
+            active={activeTab}
+            actions={{
+              pricelist: openPricelistModal,
+              "cara-book": openCaraBookModal,
+              "photo-gallery": openPhotoGalleryModal,
+              rules: openRulesModal,
+            }}
           />
 
           <div className="mt-3 space-y-3">
@@ -532,23 +543,6 @@ export default function HomeClient({
               />
             )}
 
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={openPricelistModal}
-                className="rounded-2xl bg-white px-3 py-3 text-sm font-medium text-pink-700 shadow-sm"
-              >
-                {`Pricelist ${String.fromCodePoint(0x1f4b8)}`}
-              </button>
-              <button
-                type="button"
-                onClick={openRulesModal}
-                className="rounded-2xl bg-white px-3 py-3 text-sm font-medium text-pink-700 shadow-sm"
-              >
-                {`Peraturan Booking${String.fromCodePoint(0x2757)}`}
-              </button>
-            </div>
-
             {isGestureRefreshing && (
               <p className="text-center text-xs text-zinc-500">
                 Menyegarkan halaman...
@@ -572,8 +566,15 @@ export default function HomeClient({
         open={showPopupBanner}
         banner={popupBanner}
         onClose={() => {
-          dismissedPopupBannerKeyRef.current = popupBanner ? popupBannerKey(popupBanner) : null;
           setShowPopupBanner(false);
+          if (!popupBanner) return;
+          const key = popupBannerKey(popupBanner);
+          dismissedPopupBannerKeyRef.current = key;
+          try {
+            localStorage.setItem(DISMISSED_BANNER_KEY, key);
+          } catch {
+            // Closing the popup still works without persistent storage.
+          }
         }}
       />
 
