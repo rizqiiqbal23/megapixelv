@@ -45,8 +45,11 @@ export default function SelectedDateCard({
     return [hour.padStart(2, "0"), minute.padStart(2, "0")];
   }, [selectedTime]);
 
-  const canBook = Boolean(selectedCamera);
-  const buttonLabel = canBook ? `BOOK ${cameraLabel(selectedCamera as CameraKey).toUpperCase()}` : "Pilih kamera terlebih dahulu";
+  const canBook = cameraStates.some((item) => item.key === selectedCamera && item.status === "available");
+  const buttonLabel = canBook && selectedCamera
+    ? `BOOK ${cameraLabel(selectedCamera).toUpperCase()}`
+    : !cameraStates.length ? "Tanggal libur"
+    : selectedCamera ? "Kamera penuh, pilih kamera lain" : "Pilih kamera terlebih dahulu";
 
   const updateTime = (nextHour?: string, nextMinute?: string) => {
     const hour = nextHour ?? selectedHour;
