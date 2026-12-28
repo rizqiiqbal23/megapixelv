@@ -1,5 +1,5 @@
 import { CAMERAS } from "@/lib/cameras";
-﻿import { type CameraKey } from "@/components/booking-form";
+import { type CameraKey } from "@/components/booking-form";
 
 export type DayCameraStatus = Record<CameraKey, boolean> & {
   isHoliday?: boolean;
@@ -10,7 +10,20 @@ const WEEK_DAYS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 const ICON_AVAILABLE = String.fromCodePoint(0x2705);
 const ICON_LIMITED = String.fromCodePoint(0x23f3);
 const ICON_FULL = String.fromCodePoint(0x26d4);
-const ICON_PROMO = String.fromCodePoint(0x1f381);
+const HOLIDAY_STYLE = "border-dashed border-zinc-400 bg-[repeating-linear-gradient(135deg,#f4f4f5_0_5px,#e4e4e7_5px_7px)] text-zinc-700";
+const NAV_STYLE = "size-10 shrink-0 rounded-xl border border-pink-200 text-xl text-pink-700 enabled:hover:bg-pink-50 disabled:cursor-not-allowed disabled:border-zinc-100 disabled:bg-zinc-50 disabled:text-zinc-300";
+
+function PromoRibbon() {
+  return (
+    <span
+      aria-hidden="true"
+      className="grid h-4 w-3 place-items-start justify-center bg-pink-600 pt-px text-[9px] font-bold leading-3 text-white"
+      style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%)" }}
+    >
+      %
+    </span>
+  );
+}
 
 function toDateKey(year: number, month: number, day: number): string {
   return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
@@ -84,58 +97,55 @@ export default function BookingCalendar({
   }).format(activeMonth);
 
   const now = new Date(today + "T00:00:00");
-  const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const maxMonthStart = new Date(now.getFullYear(), now.getMonth() + 2, 1);
-  const canGoPrev = activeMonth.getTime() > currentMonthStart.getTime();
-  const canGoNext = activeMonth.getTime() < maxMonthStart.getTime();
+  const monthIndex = (year - now.getFullYear()) * 12 + month - now.getMonth();
 
   const cells = buildCalendarDays(year, month);
   const promoSet = new Set(promoDates);
 
   return (
     <section className="rounded-3xl border border-pink-100 bg-white p-4 shadow-[0_10px_25px_rgba(246,79,139,0.08)]">
-      <div className="mb-3 flex items-center justify-between">
-        {canGoPrev ? (
-          <button
-            type="button"
-            onClick={() => setActiveMonth(new Date(year, month - 1, 1))}
-            className="h-9 w-9 rounded-xl border border-pink-200 bg-white text-pink-700"
-          >
-            ‹
-          </button>
-        ) : (
-          <div className="h-9 w-9" />
-        )}
-        <h2 className="text-sm font-semibold text-[#333333] sm:text-base">Kalender Booking {monthLabel}</h2>
-        {canGoNext ? (
-          <button
-            type="button"
-            onClick={() => setActiveMonth(new Date(year, month + 1, 1))}
-            className="h-9 w-9 rounded-xl border border-pink-200 bg-white text-pink-700"
-          >
-            ›
-          </button>
-        ) : (
-          <div className="h-9 w-9" />
-        )}
+      <div className="mb-2 flex items-center justify-between gap-1">
+        <button
+          type="button"
+          aria-label="Bulan sebelumnya"
+          disabled={monthIndex <= 0}
+          onClick={() => setActiveMonth(new Date(year, month - 1, 1))}
+          className={NAV_STYLE}
+        >
+          ‹
+        </button>
+        <div className="text-center" aria-live="polite">
+          <h2 className="text-sm font-semibold text-zinc-800 sm:text-base">Kalender Booking <span className="block">{monthLabel}</span></h2>
+          <div role="img" aria-label={`Bulan ${monthIndex + 1} dari 3`} className="mt-1.5 flex justify-center gap-1">
+            {[0, 1, 2].map(index => (
+              <span key={index} className={`h-1.5 rounded-full ${monthIndex === index ? "w-3.5 bg-pink-500" : "w-1.5 bg-pink-200"}`} />
+            ))}
+          </div>
+        </div>
+        <button
+          type="button"
+          aria-label="Bulan berikutnya"
+          disabled={monthIndex >= 2}
+          onClick={() => setActiveMonth(new Date(year, month + 1, 1))}
+          className={NAV_STYLE}
+        >
+          ›
+        </button>
       </div>
 
       <p className="mb-3 text-center text-[11px] text-zinc-500">
         Update terakhir: {lastUpdatedAt ? new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(lastUpdatedAt)) : "-"}
       </p>
 
-      <div className="mb-3 flex flex-wrap gap-1.5 text-[10px]">
-        <span className="rounded-full bg-emerald-100 px-2 py-1 text-emerald-700">{ICON_AVAILABLE} Available</span>
-        <span className="rounded-full bg-amber-100 px-2 py-1 text-amber-700">{ICON_LIMITED} Limited</span>
-        <span className="rounded-full bg-rose-100 px-2 py-1 text-rose-700">{ICON_FULL} Full</span>
-      </div>
-
-      <div className="mb-3 rounded-2xl border border-[#F9D4E4] bg-[#FFF7FA] p-3 text-xs text-zinc-600">
-        <p><span className="font-semibold text-emerald-600">Available</span> semua slot kosong.</p>
-        <p><span className="font-semibold text-amber-600">Limited</span> sebagian kamera sudah terisi.</p>
-        <p><span className="font-semibold text-rose-600">Full</span> semua kamera terisi.</p>
-        <p className="mt-2 font-medium text-pink-600">Yang masuk kalender hanya yang sudah DP.</p>
-      </div>
+      <ul aria-label="Keterangan kalender" className="grid grid-cols-3 gap-1 text-[10px] min-[380px]:flex min-[380px]:justify-between min-[380px]:gap-0.5 min-[380px]:text-[9.5px] min-[420px]:text-[10px] font-medium [&>li]:whitespace-nowrap [&>li]:flex [&>li]:items-center [&>li]:justify-center [&>li]:gap-0.5 [&>li]:rounded-full [&>li]:px-0.5 min-[380px]:[&>li]:px-1 [&>li]:py-1">
+        <li className="bg-emerald-100 text-emerald-800">{ICON_AVAILABLE} Kosong</li>
+        <li className="bg-amber-100 text-amber-800">{ICON_LIMITED} Sebagian</li>
+        <li className="bg-rose-100 text-rose-800">{ICON_FULL} Penuh</li>
+        <li className={`border ${HOLIDAY_STYLE}`}>Libur</li>
+        <li className="bg-pink-100 text-pink-800"><PromoRibbon /> Promo</li>
+        <li className="text-pink-700 ring-2 ring-pink-500 ring-inset">Hari ini</li>
+      </ul>
+      <p className="my-3 text-center text-[11px] font-medium text-pink-700">Yang masuk kalender hanya yang sudah DP.</p>
 
       <div className="mb-2 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-pink-700">
         {WEEK_DAYS.map((day) => (
@@ -170,45 +180,36 @@ export default function BookingCalendar({
           const dayType = getDayType(status);
           const isSelected = selectedDate === dateKey;
           const holiday = isHoliday(status);
-          const hasPromo = promoSet.has(dateKey);
+          const hasPromo = !holiday && promoSet.has(dateKey);
+          const isToday = dateKey === today;
 
           return (
-            <div key={cell.key} className="relative h-14">
-              {hasPromo && !holiday ? (
-                <>
-                  <div aria-hidden="true" className="promo-glow-blur absolute -inset-[3px] rounded-xl pointer-events-none" />
-                  <div aria-hidden="true" className="promo-glow-border absolute -inset-[1px] rounded-xl p-[1.5px] pointer-events-none">
-                    <div className="h-full w-full rounded-[10px] bg-white/92" />
-                  </div>
-                </>
-              ) : null}
-
-              <button
-                type="button"
-                disabled={holiday}
-                onClick={() => onSelectDate(dateKey)}
-                className={`relative z-10 h-full w-full overflow-hidden rounded-xl border p-1 text-left transition-all duration-300 ${
-                  getDayTypeClass(dayType)
-                } ${
-                  holiday
-                    ? "cursor-not-allowed border-zinc-200 bg-zinc-100 text-zinc-400 shadow-none"
-                    : "hover:scale-[1.03]"
-                } ${hasPromo && !holiday ? "bg-[#FFF8FC] border-pink-100 shadow-[0_8px_18px_rgba(255,123,165,0.12)]" : ""} ${
-                  isSelected && !holiday ? "border-pink-400 ring-2 ring-pink-300 shadow-[0_0_0_3px_rgba(246,79,139,0.14)] scale-[1.03]" : ""
-                }`}
-              >
-                {hasPromo && !holiday ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute right-1 top-1 select-none text-[12px] leading-none opacity-90 drop-shadow-sm transition-all duration-200 hover:scale-110"
-                  >
-                    {ICON_PROMO}
-                  </span>
-                ) : null}
-                <div className={`text-sm font-semibold leading-none ${holiday ? "text-zinc-400" : ""}`}>{cell.day}</div>
-                <div className={`mt-1 text-xs ${holiday ? "text-zinc-400" : ""}`}>{holiday ? "LIBUR" : getDayTypeIcon(dayType)}</div>
-              </button>
-            </div>
+            <button
+              key={cell.key}
+              type="button"
+              disabled={holiday}
+              aria-current={isToday ? "date" : undefined}
+              aria-pressed={isSelected}
+              onClick={() => onSelectDate(dateKey)}
+              className={`relative flex h-14 flex-col items-start justify-center gap-1 rounded-xl border px-1 transition-colors ${hasPromo ? "max-[380px]:pt-3" : ""} ${
+                holiday ? HOLIDAY_STYLE + " cursor-not-allowed" : getDayTypeClass(dayType)
+              } ${isToday ? "ring-2 ring-pink-500 ring-offset-1" : ""} ${
+                isSelected ? "outline-2 -outline-offset-2 outline-pink-700" : ""
+              }`}
+            >
+              {hasPromo && (
+                <span className="absolute -top-px right-0.5">
+                  <PromoRibbon />
+                  <span className="sr-only">Promo</span>
+                </span>
+              )}
+              <span className="text-sm font-semibold leading-none">{cell.day}</span>
+              {holiday ? (
+                <span className="self-center text-[9px] leading-4 font-semibold">Libur</span>
+              ) : (
+                <span className="text-xs">{getDayTypeIcon(dayType)}</span>
+              )}
+            </button>
           );
         })}
       </div>
