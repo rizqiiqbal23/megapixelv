@@ -194,7 +194,12 @@ export default function AdminPage() {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
   }, []);
+  const maxMonthStart = useMemo(
+    () => new Date(currentMonthStart.getFullYear(), currentMonthStart.getMonth() + 4, 1),
+    [currentMonthStart]
+  );
   const canGoPrev = activeMonth.getTime() > currentMonthStart.getTime();
+  const canGoNext = activeMonth.getTime() < maxMonthStart.getTime();
   const monthLabel = useMemo(
     () =>
       new Intl.DateTimeFormat("id-ID", {
@@ -625,13 +630,18 @@ export default function AdminPage() {
               <div />
             )}
             <h2 className="flex-1 text-center text-base font-semibold text-zinc-800 sm:text-2xl">Kalender Booking {monthLabel}</h2>
-            <button
-              type="button"
-              onClick={() => setActiveMonth(new Date(year, month + 1, 1))}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-pink-200 bg-white text-base font-bold leading-none text-pink-600"
-            >
-              ›
-            </button>
+            {canGoNext ? (
+              <button
+                type="button"
+                onClick={() => setActiveMonth(new Date(year, month + 1, 1))}
+                aria-label="Bulan berikutnya"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-pink-200 bg-white text-base font-bold leading-none text-pink-600"
+              >
+                ›
+              </button>
+            ) : (
+              <div className="h-10 w-10" aria-hidden="true" />
+            )}
           </div>
 
           <div className="mb-3 flex items-center gap-1 whitespace-nowrap text-[10px] sm:flex-wrap sm:gap-2 sm:text-sm">
