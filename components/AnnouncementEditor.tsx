@@ -106,18 +106,18 @@ export default function AnnouncementEditor() {
   }
 
   return (
-    <section className="mx-auto flex h-[calc(100dvh-118px)] w-full max-w-[420px] flex-col rounded-[24px] border border-pink-100 bg-white p-2 shadow-[0_8px_24px_rgba(247,108,156,0.08)] sm:max-w-4xl sm:p-5">
-      <div className="mb-2 flex items-center justify-between text-pink-600 sm:mb-3">
-        <div className="flex items-center gap-2">
+    <section className="mx-auto flex min-h-[calc(100dvh-150px)] w-full max-w-6xl flex-col rounded-2xl border border-pink-100 bg-white p-3 shadow-[0_8px_24px_rgba(247,108,156,0.08)] sm:min-h-0 sm:p-5 lg:h-[calc(100dvh-112px)]">
+      <div className="mb-3 flex shrink-0 items-center justify-between text-pink-600 sm:mb-4">
+        <div className="flex min-w-0 items-center gap-2">
           <span className="text-lg sm:text-xl">✨</span>
-          <h2 className="text-base font-semibold sm:text-2xl">Announcement</h2>
+          <h2 className="truncate text-lg font-semibold sm:text-2xl">Announcement</h2>
         </div>
-        <span className="text-sm text-pink-300 sm:text-base">♡</span>
+        <span aria-hidden="true" className="text-sm text-pink-300 sm:text-base">♡</span>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-pink-100 bg-pink-50/30 p-2 sm:p-4">
-        <div className="grid h-full gap-3 lg:grid-cols-[1.1fr_0.9fr]">
-          <div className="rounded-2xl border border-pink-100 bg-white p-3 sm:p-4">
+      <div className="min-h-0 flex-1 overflow-y-auto rounded-2xl border border-pink-100 bg-pink-50/30 p-2 sm:p-4">
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(280px,0.9fr)]">
+          <div className="min-w-0 rounded-2xl border border-pink-100 bg-white p-3 sm:p-4">
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-pink-500">Pengumuman</p>
             <textarea
               value={draft.text}
@@ -169,7 +169,7 @@ export default function AnnouncementEditor() {
             {error ? <p className="mt-3 rounded-xl border border-pink-200 bg-pink-50 px-3 py-2 text-sm text-pink-700">{error}</p> : null}
           </div>
 
-          <div className="rounded-2xl border border-pink-100 bg-white p-3 sm:p-4">
+          <div className="min-w-0 rounded-2xl border border-pink-100 bg-white p-3 sm:p-4">
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-pink-500">Live Preview</p>
             <div className="rounded-3xl border border-pink-100 bg-pink-50/50 p-3">
               <AnnouncementBar text={previewText} className="w-full" />
