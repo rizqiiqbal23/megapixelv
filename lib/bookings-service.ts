@@ -325,15 +325,14 @@ export function parseErrorPayload(error: unknown): { message: string; status?: n
   }
 }
 
-export async function resolveLastDataUpdatedAt(sheetSyncedAt: string): Promise<string> {
+export async function resolveLastDataUpdatedAt(sheetSyncedAt: string | Date): Promise<string> {
   const overrideUpdatedAt = await readManualOverridesLastUpdatedAt();
-  if (!overrideUpdatedAt) return sheetSyncedAt;
-
+  // Neon can return Date objects. Server props and JSON polling need the same primitive.
   const sheetTime = new Date(sheetSyncedAt).getTime();
-  const overrideTime = new Date(overrideUpdatedAt).getTime();
-  if (Number.isNaN(sheetTime)) return overrideUpdatedAt;
-  if (Number.isNaN(overrideTime)) return sheetSyncedAt;
-  return overrideTime > sheetTime ? overrideUpdatedAt : sheetSyncedAt;
+  const overrideTime = overrideUpdatedAt ? new Date(overrideUpdatedAt).getTime() : NaN;
+  const latest = Number.isFinite(overrideTime) && (!Number.isFinite(sheetTime) || overrideTime > sheetTime)
+    ? overrideTime : sheetTime;
+  return new Date(latest).toISOString();
 }
 
 export async function buildMergedBookings(): Promise<{

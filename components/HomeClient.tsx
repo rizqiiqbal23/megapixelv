@@ -64,6 +64,18 @@ const RULES = [
   "Mohon membawa kepala charger.",
 ];
 
+function dayChanged(prev?: CalendarDayStatus, next?: CalendarDayStatus) {
+  if (Boolean(prev?.isHoliday) !== Boolean(next?.isHoliday)) return true;
+  return !next?.isHoliday && CAMERAS.some(key => Boolean(prev?.[key]) !== Boolean(next?.[key]));
+}
+
+function availabilityChanged(
+  before: HomeClientProps["initialCameraBookings"],
+  after: HomeClientProps["initialCameraBookings"],
+) {
+  return [...Object.keys(before), ...Object.keys(after)].some(day => dayChanged(before[day], after[day]));
+}
+
 function toReadableDate(dateKey: string): string {
   const date = new Date(`${dateKey}T00:00:00`);
   return new Intl.DateTimeFormat("id-ID", {
@@ -215,13 +227,15 @@ export default function HomeClient({
   const selectionUnavailable = Boolean(
     selectedDayStatus?.isHoliday || (selectedCamera && selectedDayStatus?.[selectedCamera])
   );
-  const previousVersion = useRef(lastUpdatedAt);
+  const previousSchedule = useRef({ lastUpdatedAt, cameraBookings });
 
   useEffect(() => {
-    if (!lastUpdatedAt || previousVersion.current === lastUpdatedAt) return;
-    previousVersion.current = lastUpdatedAt;
+    const previous = previousSchedule.current;
+    if (!lastUpdatedAt || previous.lastUpdatedAt === lastUpdatedAt) return;
+    previousSchedule.current = { lastUpdatedAt, cameraBookings };
+    if (!availabilityChanged(previous.cameraBookings, cameraBookings)) return;
     let message = "Jadwal diperbarui.";
-    if (selectedDate && selectedDayStatus) {
+    if (selectedDate && selectedDayStatus && dayChanged(previous.cameraBookings[selectedDate], selectedDayStatus)) {
       const day = new Date(selectedDate + "T00:00:00").toLocaleDateString("id-ID", {
         day: "numeric", month: "short",
       });
@@ -233,7 +247,7 @@ export default function HomeClient({
     }
     const timer = window.setTimeout(() => setScheduleNotice(message), 0);
     return () => window.clearTimeout(timer);
-  }, [lastUpdatedAt, selectedDate, selectedDayStatus, selectedCamera]);
+  }, [lastUpdatedAt, cameraBookings, selectedDate, selectedDayStatus, selectedCamera]);
 
   useEffect(() => {
     if (!scheduleNotice) return;
