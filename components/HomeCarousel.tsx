@@ -6,9 +6,9 @@ import { destinations, type CarouselConfig, type Slide } from "@/lib/carousel";
 
 export function BannerFace({ slide }: { slide: Slide }) {
   return (
-    <span className="relative isolate flex min-h-[41cqw] items-center overflow-hidden rounded-[5cqw] border border-white/70 bg-pink-100 py-[4cqw] pl-[5cqw] text-left shadow-md">
+    <span className="relative isolate flex aspect-[2/1] w-full items-center overflow-hidden rounded-[5cqw] border border-white/70 bg-pink-100 px-[5cqw] text-left shadow-md">
       <Image src={slide.image || "/image/digicam.png"} alt="" fill sizes="(max-width: 420px) 100vw, 400px"
-        draggable={false} className={`-z-10 object-cover object-[75%_center] ${slide.image ? "" :
+        draggable={false} className={`-z-10 object-contain object-center ${slide.image ? "" :
           slide.action === "pricelist" ? "hue-rotate-[22deg]" :
           slide.action === "cara-book" ? "hue-rotate-[-32deg]" : ""}`} />
       {slide.image && <span className="absolute inset-0 -z-10 bg-linear-to-r from-[#ffe1e8] via-[#ffe1e8]/85 to-transparent" />}
