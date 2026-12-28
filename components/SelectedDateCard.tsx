@@ -80,7 +80,7 @@ export default function SelectedDateCard({
       <div role="group" aria-label="Jam ambil kamera" className="mb-4 rounded-3xl border border-pink-200 bg-pink-50/80 p-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-xs text-pink-800">
           <span className="font-semibold">Jam ambil kamera</span>
-          <span className="text-[11px]">06:00–22:00 WIB</span>
+          <span className="text-[11px]">{PICKUP_TIMES[0]}–{PICKUP_TIMES.at(-1)} WIB</span>
         </div>
         <div className="grid grid-cols-4 gap-1.5">
           {PICKUP_TIMES.map(time => (

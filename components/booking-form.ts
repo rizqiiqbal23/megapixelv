@@ -12,7 +12,7 @@ export function cameraLabel(camera: CameraKey): string {
   return CAMERA_LABELS[camera];
 }
 
-export const PICKUP_TIMES = Array.from({ length: 17 }, (_, index) =>
+export const PICKUP_TIMES = Array.from({ length: 16 }, (_, index) =>
   String(index + 6).padStart(2, "0") + ":00"
 );
 

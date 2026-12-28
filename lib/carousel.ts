@@ -23,7 +23,11 @@ export const defaultCarousel: CarouselConfig = {
     { label: "Tarif sewa", title: "Cek harga sewa kamera", image: "", action: "pricelist" },
     { label: "Panduan", title: "Cara pesan kamera", image: "", action: "cara-book" },
   ],
-  links: { Instagram: "#", TikTok: "#", WhatsApp: "#" },
+  links: {
+    Instagram: "https://www.instagram.com/megapixelv/",
+    TikTok: "https://www.tiktok.com/@megapixelv",
+    WhatsApp: "https://wa.me/62895401252209",
+  },
 };
 
 export function validCarousel(value: unknown): value is CarouselConfig {
