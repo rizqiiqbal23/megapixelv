@@ -1,4 +1,6 @@
-﻿export type CameraKey = "nikon" | "casio" | "kodak";
+﻿import type { CameraName } from "@/lib/cameras";
+
+export type CameraKey = CameraName;
 
 const CAMERA_LABELS: Record<CameraKey, string> = {
   nikon: "Nikon",
@@ -10,10 +12,14 @@ export function cameraLabel(camera: CameraKey): string {
   return CAMERA_LABELS[camera];
 }
 
+export const PICKUP_TIMES = Array.from({ length: 17 }, (_, index) =>
+  String(index + 6).padStart(2, "0") + ":00"
+);
+
 type BookingFormInput = {
   date: string;
   camera: CameraKey;
-  time?: string;
+  time: string;
 };
 
 type PromoConsumeResponse = {
@@ -44,7 +50,7 @@ function buildBookingFormUrl({ date, camera, time, promoCode }: BookingFormInput
 
   const params = new URLSearchParams({
     [CAMERA_ENTRY]: cameraLabel(camera),
-    [DATE_TIME_ENTRY]: `${date} ${time || "00:00"}`,
+    [DATE_TIME_ENTRY]: `${date} ${time}`,
   });
 
   if (promoCode) {
@@ -55,6 +61,7 @@ function buildBookingFormUrl({ date, camera, time, promoCode }: BookingFormInput
 }
 
 export async function openBookingForm({ date, camera, time }: BookingFormInput) {
+  if (!PICKUP_TIMES.includes(time)) return;
   const promoCode = await consumePromo(date);
   const url = buildBookingFormUrl({ date, camera, time, promoCode });
   window.location.assign(url);

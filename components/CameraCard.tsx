@@ -27,17 +27,20 @@ export default function CameraCard({ camera, status, selected, onSelect }: Camer
       type="button"
       disabled={!selectable}
       onClick={selectable ? onSelect : undefined}
-      className={`w-full rounded-xl border p-3 text-left transition ${
+      aria-pressed={selected}
+      className={`relative flex min-w-0 scroll-my-3 flex-col items-center justify-center gap-1.5 rounded-xl border px-1 py-3 transition-colors focus-visible:outline-pink-600 ${
         selected
-          ? "border-pink-300 bg-pink-50"
+          ? "border-pink-400 bg-pink-50 ring-1 ring-pink-300"
           : "border-pink-100 bg-white"
-      } ${selectable ? "hover:scale-[1.01]" : "opacity-70 cursor-not-allowed"}`}
+      } ${selectable ? "hover:border-pink-300" : "cursor-not-allowed opacity-70"}`}
     >
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-[#333333]">{cameraLabel(camera)}</p>
-        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${badgeStyle(status)}`}>{badgeLabel(status)}</span>
-      </div>
-      {selected && <p className="mt-2 text-xs font-medium text-pink-700">✓ Dipilih</p>}
+      {selected && (
+        <span aria-hidden="true" className="absolute -right-1 -top-1 grid size-4 place-items-center rounded-full bg-pink-600 text-[10px] font-bold text-white">
+          ✓
+        </span>
+      )}
+      <span className="max-w-full text-xs font-semibold text-zinc-800 [overflow-wrap:anywhere]">{cameraLabel(camera)}</span>
+      <span className={`max-w-full rounded-full px-1.5 py-1 text-[10px] font-semibold ${badgeStyle(status)}`}>{badgeLabel(status)}</span>
     </button>
   );
 }

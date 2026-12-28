@@ -17,7 +17,7 @@ import TopTabs from "@/components/TopTabs";
 import { type CameraKey } from "@/components/booking-form";
 import { type PromoCampaign } from "@/lib/promo-data";
 import { type PopupBannerRecord } from "@/lib/popup-banner-data";
-import { type CalendarDayStatus } from "@/lib/cameras";
+import { CAMERAS, type CalendarDayStatus } from "@/lib/cameras";
 
 type HomeClientProps = {
   initialCameraBookings: Record<string, CalendarDayStatus>;
@@ -48,7 +48,7 @@ type MetaResponse = {
 };
 
 const BOOKINGS_UPDATED_AT_KEY = "booking_cache_updated_at_v1";
-const CAMERAS: CameraKey[] = ["nikon", "casio", "kodak"];
+
 
 const RULES = [
   "COD maksimal menunggu 20 menit. Jika melebihi batas waktu tersebut, booking dianggap hangus.",
@@ -136,7 +136,7 @@ export default function HomeClient({
   const [activeMonth, setActiveMonth] = useState(() => new Date(today.slice(0, 7) + "-01T00:00:00"));
 
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [selectedTime, setSelectedTime] = useState("00:00");
+  const [selectedTime, setSelectedTime] = useState("");
   const [selectedCamera, setSelectedCamera] = useState<CameraKey | null>(null);
 
   useEffect(() => {
@@ -149,7 +149,7 @@ export default function HomeClient({
       if (selectedDate && selectedDate < next) {
         setSelectedDate(null);
         setSelectedCamera(null);
-        setSelectedTime("00:00");
+        setSelectedTime("");
       }
     };
     const midnight = Date.parse(today + "T00:00:00+07:00") + 86_400_000;
@@ -161,7 +161,6 @@ export default function HomeClient({
     };
   }, [today, selectedDate]);
 
-  const [showStickyBook, setShowStickyBook] = useState(false);
   const [showPricelist, setShowPricelist] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [showCaraBook, setShowCaraBook] = useState(false);
@@ -319,30 +318,6 @@ export default function HomeClient({
   }, [lastUpdatedAt, router]);
 
   useEffect(() => {
-    const onScroll = () => {
-      const viewport = scrollViewportRef.current;
-      const scrollTop = viewport ? viewport.scrollTop : window.scrollY;
-      const shouldShow =
-        scrollTop > 200 &&
-        Boolean(selectedDate) &&
-        Boolean(selectedCamera) &&
-        window.innerWidth < 640;
-      setShowStickyBook(shouldShow);
-    };
-
-    onScroll();
-    const viewport = scrollViewportRef.current;
-    viewport?.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      viewport?.removeEventListener("scroll", onScroll);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, [selectedDate, selectedCamera]);
-
-  useEffect(() => {
     const viewport = scrollViewportRef.current;
     if (!viewport) return;
 
@@ -446,14 +421,14 @@ export default function HomeClient({
     }
     setSelectedDate(dateKey);
     setSelectedCamera(null);
-    setSelectedTime("00:00");
+    setSelectedTime("");
     requestAnimationFrame(() => scrollPageTo("bottom"));
   }
 
   function handleCloseSelectedDate() {
     setSelectedDate(null);
     setSelectedCamera(null);
-    setSelectedTime("00:00");
+    setSelectedTime("");
     requestAnimationFrame(() => scrollPageTo("top"));
   }
 
@@ -516,6 +491,7 @@ export default function HomeClient({
       ) : null}
 
       <div
+        data-booking-viewport
         ref={scrollViewportRef}
         className="w-full overflow-y-auto overscroll-contain max-sm:min-h-0 max-sm:flex-1 lg:h-auto lg:overflow-visible"
         style={{
@@ -549,7 +525,6 @@ export default function HomeClient({
                 isPromoDate={selectedDateHasPromo}
                 promoDescription={selectedPromo?.notes || null}
                 onChangeTime={setSelectedTime}
-                onOpenTimePicker={() => scrollPageTo("bottom")}
                 onCloseSelectedDate={handleCloseSelectedDate}
                 cameraStates={cameraStates}
                 selectedCamera={selectedCamera}
@@ -583,13 +558,14 @@ export default function HomeClient({
         </div>
       </div>
 
-      <StickyBookButton
-        visible={showStickyBook}
-        selectedDateLabel={selectedDate ? toReadableDate(selectedDate) : ""}
-        selectedDateRaw={selectedDate || ""}
-        selectedTime={selectedTime}
-        selectedCamera={selectionUnavailable ? null : selectedCamera}
-      />
+      {selectedDate && selectedCamera && !selectionUnavailable && (
+        <StickyBookButton
+          selectedDateLabel={toReadableDate(selectedDate)}
+          selectedDateRaw={selectedDate}
+          selectedTime={selectedTime}
+          selectedCamera={selectedCamera}
+        />
+      )}
 
       <PopupBannerModal
         key={popupBanner ? popupBannerKey(popupBanner) : "no-banner"}

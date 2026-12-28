@@ -1,3 +1,4 @@
+import { CAMERAS } from "@/lib/cameras";
 ﻿import { type CameraKey } from "@/components/booking-form";
 
 export type DayCameraStatus = Record<CameraKey, boolean> & {
@@ -31,9 +32,9 @@ function getDayType(status?: DayCameraStatus): "empty" | "partial" | "full" {
   if (!status) return "empty";
   if (status.isHoliday) return "empty";
 
-  const bookedCount = ["nikon", "casio", "kodak"].filter((camera) => status[camera as CameraKey]).length;
+  const bookedCount = CAMERAS.filter((camera) => status[camera]).length;
   if (bookedCount === 0) return "empty";
-  if (bookedCount === 3) return "full";
+  if (bookedCount === CAMERAS.length) return "full";
   return "partial";
 }
 
