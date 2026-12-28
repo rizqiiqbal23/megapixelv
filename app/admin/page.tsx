@@ -1,5 +1,6 @@
 "use client";
 
+import { expiredThrough, nextJakartaMidnight } from "@/lib/override-expiry";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CAMERAS, type CameraName, type CameraStatus, type CalendarDayStatus, type ManualOverrides } from "@/lib/cameras";
@@ -162,6 +163,30 @@ export default function AdminPage() {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
+
+  const [cutoff, setCutoff] = useState(() => expiredThrough());
+
+  useEffect(() => {
+    if (!authenticated) return;
+    const checkDay = () => {
+      const next = expiredThrough();
+      if (next === cutoff) return;
+      setCutoff(next);
+      setManualOverrides(current => Object.fromEntries(
+        Object.entries(current).filter(([date]) => date > next)
+      ));
+      setSelectedDateKey(date => date && date <= next ? null : date);
+      // Trigger server cleanup even if this tab stays open overnight.
+      void fetch("/api/admin/overrides", { cache: "no-store" }).catch(() => {});
+    };
+    const timer = window.setTimeout(checkDay, cutoff === expiredThrough()
+      ? nextJakartaMidnight() - Date.now() + 50 : 0);
+    document.addEventListener("visibilitychange", checkDay);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", checkDay);
+    };
+  }, [authenticated, cutoff]);
 
   const year = activeMonth.getFullYear();
   const month = activeMonth.getMonth();
@@ -650,11 +675,13 @@ export default function AdminPage() {
                 <button
                   key={cell.key}
                   type="button"
+                  disabled={dateKey <= cutoff}
+                  title={dateKey <= cutoff ? "Masa override sudah berakhir" : undefined}
                   onClick={() => {
                     setSelectedDateKey(dateKey);
                     setDraftFromStatus(dayStatus);
                   }}
-                  className={`relative h-[4.6rem] overflow-hidden rounded-lg border p-1.5 text-left transition duration-200 sm:h-20 sm:rounded-xl sm:p-2 ${
+                  className={`relative h-[4.6rem] disabled:cursor-not-allowed disabled:opacity-50 overflow-hidden rounded-lg border p-1.5 text-left transition duration-200 sm:h-20 sm:rounded-xl sm:p-2 ${
                     isHoliday
                       ? "border-zinc-300 bg-zinc-100 text-zinc-400"
                       : getDayTypeClass(dayType as "empty" | "partial" | "full")
@@ -807,6 +834,7 @@ export default function AdminPage() {
 
           <div className="mt-3 rounded-2xl border border-pink-100 bg-pink-50/30 p-3 text-xs text-zinc-600">
             <p className="font-semibold text-zinc-700">Override aktif</p>
+            <p className="mt-1">Override otomatis dihapus pada H+3 pukul 00.00 WIB.</p>
             <p className="mt-1">{overrideDates.length ? overrideDates.join(", ") : "-"}</p>
           </div>
         </section>

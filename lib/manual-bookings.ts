@@ -1,3 +1,4 @@
+import { expiredThrough } from "@/lib/override-expiry";
 import { neon } from "@neondatabase/serverless";
 import {
   CAMERAS,
@@ -68,9 +69,15 @@ export async function readManualOverrides(): Promise<ManualOverrides> {
 
   await ensureTable();
   const db = requireSql();
+  const cutoff = expiredThrough();
+  // PostgreSQL uses one snapshot for both operations, so filter the SELECT too.
   const rows = (await db`
+    WITH expired AS (
+      DELETE FROM manual_bookings WHERE date_key <= ${cutoff}
+    )
     SELECT date_key, nikon, casio, kodak, is_holiday
     FROM manual_bookings
+    WHERE date_key > ${cutoff}
     ORDER BY date_key ASC
   `) as Array<{ date_key: string; nikon: boolean; casio: boolean; kodak: boolean; is_holiday: boolean }>;
 
@@ -95,6 +102,7 @@ export async function readManualOverridesLastUpdatedAt(): Promise<string | null>
   const rows = (await db`
     SELECT MAX(updated_at) AS latest_updated_at
     FROM manual_bookings
+    WHERE date_key > ${expiredThrough()}
   `) as Array<{ latest_updated_at: string | null }>;
 
   const value = rows[0]?.latest_updated_at;
@@ -110,7 +118,9 @@ export async function writeManualOverrides(overrides: ManualOverrides): Promise<
   const db = requireSql();
   await db`DELETE FROM manual_bookings`;
 
+  const cutoff = expiredThrough();
   for (const [dateKey, status] of Object.entries(normalizeOverrides(overrides))) {
+    if (dateKey <= cutoff) continue;
     const isHoliday = Boolean(status.isHoliday);
     await db`
       INSERT INTO manual_bookings (date_key, nikon, casio, kodak, is_holiday, updated_at)

@@ -1,3 +1,4 @@
+import { expiredThrough } from "@/lib/override-expiry";
 import { NextRequest, NextResponse } from "next/server";
 import {
   getSessionCookieName,
@@ -38,6 +39,10 @@ export async function PUT(request: NextRequest) {
 
   if (!body.dateKey) {
     return NextResponse.json({ error: "dateKey wajib diisi." }, { status: 400 });
+  }
+
+  if (!body.remove && body.dateKey <= expiredThrough()) {
+    return NextResponse.json({ error: "Override sudah kedaluwarsa (H+3 WIB)." }, { status: 400 });
   }
 
   try {
