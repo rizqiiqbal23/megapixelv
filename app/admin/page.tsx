@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CAMERAS, type CameraName, type CameraStatus, type CalendarDayStatus, type ManualOverrides } from "@/lib/cameras";
 import AnnouncementEditor from "@/components/AnnouncementEditor";
 import { cloneDefaultPricelistRows, type PricelistRow } from "@/lib/pricelist-data";
+import CarouselEditor from "@/components/CarouselEditor";
 import PopupBannerEditor from "@/components/PopupBannerEditor";
 import PromoEditor from "@/components/PromoEditor";
 
@@ -129,7 +130,7 @@ async function safeJson<T>(response: Response): Promise<T | null> {
 export default function AdminPage() {
   const [checkingSession, setCheckingSession] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
-  const [adminView, setAdminView] = useState<"override" | "pricelist" | "promo" | "announcement" | "popup-banner">("override");
+  const [adminView, setAdminView] = useState<"override" | "pricelist" | "promo" | "announcement" | "popup-banner" | "carousel">("override");
   const [navOpen, setNavOpen] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -324,7 +325,7 @@ export default function AdminPage() {
     setMessage(null);
   }
 
-  function switchAdminView(view: "override" | "pricelist" | "promo" | "announcement" | "popup-banner") {
+  function switchAdminView(view: "override" | "pricelist" | "promo" | "announcement" | "popup-banner" | "carousel") {
     setAdminView(view);
     setNavOpen(false);
   }
@@ -504,7 +505,7 @@ export default function AdminPage() {
               </button>
 
               {navOpen ? (
-                <div className="absolute left-0 top-[calc(100%+8px)] z-30 w-40 overflow-hidden rounded-2xl border border-pink-100 bg-white shadow-xl">
+                <div className="absolute left-0 top-[calc(100%+8px)] z-30 max-h-[calc(100dvh-90px)] w-44 overflow-y-auto rounded-2xl border border-pink-100 bg-white shadow-xl">
                   <button
                     type="button"
                     onClick={() => switchAdminView("override")}
@@ -550,6 +551,15 @@ export default function AdminPage() {
                   >
                     Popup Banner
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => switchAdminView("carousel")}
+                    className={`block w-full px-4 py-3 text-left text-sm transition ${
+                      adminView === "carousel" ? "bg-pink-50 text-pink-700" : "text-zinc-700 hover:bg-pink-50"
+                    }`}
+                  >
+                    Banner Kalender
+                  </button>
                 </div>
               ) : null}
             </div>
@@ -573,7 +583,7 @@ export default function AdminPage() {
 
       <div
         className={`mx-auto grid w-full max-w-[1720px] grid-cols-1 gap-4 p-3 sm:p-6 lg:h-[calc(100vh-80px)] lg:grid-cols-[1.15fr_0.95fr] lg:overflow-hidden ${
-          adminView === "promo" || adminView === "announcement" || adminView === "popup-banner" ? "hidden" : ""
+          adminView === "promo" || adminView === "announcement" || adminView === "popup-banner" || adminView === "carousel" ? "hidden" : ""
         }`}
       >
         <section className={`relative rounded-[24px] border border-pink-100 bg-white p-3 shadow-[0_8px_24px_rgba(247,108,156,0.08)] sm:p-5 ${adminView === "override" ? "" : "hidden"}`}>
@@ -860,6 +870,7 @@ export default function AdminPage() {
 
       {adminView === "promo" ? <PromoEditor /> : null}
       {adminView === "announcement" ? <AnnouncementEditor /> : null}
+      {adminView === "carousel" ? <CarouselEditor /> : null}
       {adminView === "popup-banner" ? <PopupBannerEditor /> : null}
     </main>
   );

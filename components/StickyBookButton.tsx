@@ -16,7 +16,7 @@ export default function StickyBookButton({
   const hasTime = PICKUP_TIMES.includes(selectedTime);
 
   return (
-    <div className="relative mx-auto w-full max-w-[420px] shrink-0 px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:hidden">
+    <div className="relative mx-auto w-full max-w-[420px] shrink-0 px-3 pt-2 sm:hidden">
       <div className="flex items-center justify-between gap-2 rounded-[32px] bg-linear-to-r from-[#ff7ba5] to-[#f64f8b] py-1.5 pr-1.5 pl-5 text-white shadow-[0_8px_20px_rgba(246,79,139,0.35)]">
         <div aria-live="polite" className="min-w-0 [overflow-wrap:anywhere]">
           <p className="text-sm font-bold">

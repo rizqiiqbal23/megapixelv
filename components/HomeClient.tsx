@@ -13,6 +13,9 @@ import PopupBannerModal from "@/components/PopupBannerModal";
 import RulesModal from "@/components/RulesModal";
 import SelectedDateCard from "@/components/SelectedDateCard";
 import StickyBookButton from "@/components/StickyBookButton";
+import SocialFooter from "@/components/SocialFooter";
+import HomeCarousel from "@/components/HomeCarousel";
+import type { CarouselConfig } from "@/lib/carousel";
 import TopTabs, { type MenuId } from "@/components/TopTabs";
 import { type CameraKey } from "@/components/booking-form";
 import { type PromoCampaign } from "@/lib/promo-data";
@@ -20,6 +23,7 @@ import { type PopupBannerRecord } from "@/lib/popup-banner-data";
 import { CAMERAS, type CalendarDayStatus } from "@/lib/cameras";
 
 type HomeClientProps = {
+  carousel: CarouselConfig;
   initialCameraBookings: Record<string, CalendarDayStatus>;
   initialLastUpdatedAt: string | null;
   initialPromos: Pick<PromoCampaign, "dateKey" | "notes">[];
@@ -106,6 +110,7 @@ const poppins = Poppins({
 });
 
 export default function HomeClient({
+  carousel,
   initialCameraBookings,
   initialLastUpdatedAt,
   initialPromos,
@@ -323,26 +328,6 @@ export default function HomeClient({
     };
   }, [lastUpdatedAt, router]);
 
-  useEffect(() => {
-    const shouldForceLockMobile = typeof window !== "undefined" && window.innerWidth < 640;
-    const shouldLockScroll = shouldForceLockMobile || !selectedDate || showCaraBook || showPricelist || showRules;
-    const body = document.body;
-    const html = document.documentElement;
-
-    if (shouldLockScroll) {
-      body.style.overflow = "hidden";
-      html.style.overflow = "hidden";
-    } else {
-      body.style.overflow = "";
-      html.style.overflow = "";
-    }
-
-    return () => {
-      body.style.overflow = "";
-      html.style.overflow = "";
-    };
-  }, [selectedDate, showCaraBook, showPricelist, showRules]);
-
   const selectedDateHasPromo = Boolean(selectedDate && promoDates.includes(selectedDate));
   const selectedPromo = selectedDate ? promoRows.find((row) => row.dateKey === selectedDate) : null;
 
@@ -399,9 +384,16 @@ export default function HomeClient({
     setShowRules(true);
   }
 
+  const menuActions = {
+    pricelist: openPricelistModal,
+    "cara-book": openCaraBookModal,
+    "photo-gallery": openPhotoGalleryModal,
+    rules: openRulesModal,
+  };
+
   return (
     <main
-      className={`${poppins.className} min-h-[100dvh] max-sm:flex max-sm:h-dvh max-sm:flex-col max-sm:[&>header]:shrink-0 overflow-hidden bg-cover bg-center pb-0 lg:min-h-screen lg:overflow-visible lg:pb-40`}
+      className={`${poppins.className} flex h-dvh flex-col overflow-hidden bg-cover bg-center [&>header]:shrink-0`}
       style={{
         backgroundImage:
           "linear-gradient(rgba(251, 113, 133, 0.2), rgba(251, 113, 133, 0.2)), url('/image/bg.png')",
@@ -440,21 +432,10 @@ export default function HomeClient({
       <div
         data-booking-viewport
         ref={scrollViewportRef}
-        className="w-full overflow-y-auto overscroll-contain max-sm:min-h-0 max-sm:flex-1 lg:h-auto lg:overflow-visible"
-        style={{
-          height: announcementText ? "calc(100dvh - 80px)" : "calc(100dvh - 60px)",
-        }}
+        className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain"
       >
         <div className="mx-auto w-full max-w-[420px] px-3">
-          <TopTabs
-            active={activeTab}
-            actions={{
-              pricelist: openPricelistModal,
-              "cara-book": openCaraBookModal,
-              "photo-gallery": openPhotoGalleryModal,
-              rules: openRulesModal,
-            }}
-          />
+          <TopTabs active={activeTab} actions={menuActions} />
 
           <div className="mt-3 space-y-3">
             <BookingCalendar
@@ -469,6 +450,9 @@ export default function HomeClient({
               lastUpdatedAt={lastUpdatedAt}
             />
 
+            {!selectedDate && (
+              <HomeCarousel config={carousel} actions={menuActions} suspended={Boolean(activeTab || showPopupBanner)} />
+            )}
             {selectedDate && (
               <SelectedDateCard
                 selectedDateLabel={toReadableDate(selectedDate)}
@@ -496,6 +480,8 @@ export default function HomeClient({
           selectedCamera={selectedCamera}
         />
       )}
+
+      <SocialFooter links={carousel.links} />
 
       <PopupBannerModal
         key={popupBanner ? popupBannerKey(popupBanner) : "no-banner"}
