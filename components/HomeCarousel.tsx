@@ -31,7 +31,6 @@ type Props = {
 
 export default function HomeCarousel({ config: { slides }, actions, suspended }: Props) {
   const [position, setPosition] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [hover, setHover] = useState(false);
   const [reduced, setReduced] = useState(false);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -48,12 +47,12 @@ export default function HomeCarousel({ config: { slides }, actions, suspended }:
   }, []);
 
   useEffect(() => {
-    if (count < 2 || paused || hover || suspended || reduced) return;
+    if (count < 2 || hover || suspended || reduced) return;
     const timer = window.setInterval(() => {
       if (!document.hidden && !start.current) setPosition(i => (i + 1) % count);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [count, paused, hover, suspended, reduced, position]);
+  }, [count, hover, suspended, reduced, position]);
 
   return (
     <section aria-label="Info Megapixelv" className="relative pb-1">
@@ -81,27 +80,11 @@ export default function HomeCarousel({ config: { slides }, actions, suspended }:
             {slides.map((slide, i) => (
               <button key={i} type="button" disabled={i !== index} aria-hidden={i !== index}
                 className={`col-start-1 row-start-1 self-center rounded-3xl motion-safe:transition-opacity motion-safe:duration-500 ${i === index ? "opacity-100" : "pointer-events-none opacity-0"}`}
-                onFocus={e => { if (e.currentTarget.matches(":focus-visible")) setPaused(true); }}
                 onClick={e => { if (!swiped.current || !e.detail) actions[slide.action](); }}>
                 <BannerFace slide={slide} />
               </button>
             ))}
           </div>
-          {count > 1 && (
-            <div className="mx-auto mt-2 flex w-fit items-center rounded-full bg-white/95 px-1 text-pink-700 shadow-sm">
-              {slides.map((slide, i) => (
-                <button key={i} type="button" className="grid size-7 place-items-center"
-                  aria-label={`Banner ${i+1}: ${slide.title}`} aria-current={index === i}
-                  onClick={() => setPosition(i)}>
-                  <span className={`h-1.5 rounded-full ${index === i ? "w-4 bg-pink-600" : "w-1.5 bg-pink-200"}`} />
-                </button>
-              ))}
-              {!reduced && <button type="button" className="grid size-7 place-items-center text-xs"
-                aria-label={paused ? "Putar banner" : "Jeda banner"} onClick={() => setPaused(!paused)}>
-                {paused ? "▶" : "Ⅱ"}
-              </button>}
-            </div>
-          )}
         </div>
       )}
     </section>
