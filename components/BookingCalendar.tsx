@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { CAMERAS } from "@/lib/cameras";
 import { type CameraKey } from "@/components/booking-form";
 
@@ -67,6 +68,28 @@ function getDayTypeIcon(type: "empty" | "partial" | "full"): string {
   return ICON_FULL;
 }
 
+function UpdateAge({ timestamp }: { timestamp: string }) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const first = window.setTimeout(tick, 0);
+    const interval = window.setInterval(tick, 30_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(interval);
+    };
+  }, []);
+
+  const date = new Date(timestamp);
+  const minutes = Math.max(0, Math.floor(((now ?? date.getTime()) - date.getTime()) / 60000));
+  const exact = date.toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "short", timeStyle: "short" });
+  const age = !now ? exact : minutes < 1 ? "baru saja"
+    : minutes < 60 ? minutes + " menit lalu"
+    : minutes < 1440 ? Math.floor(minutes / 60) + " jam lalu"
+    : Math.floor(minutes / 1440) + " hari lalu";
+  return <time dateTime={timestamp} title={exact + " WIB"}> · {age}</time>;
+}
+
 type BookingCalendarProps = {
   today: string;
   activeMonth: Date;
@@ -75,6 +98,7 @@ type BookingCalendarProps = {
   promoDates: string[];
   selectedDate: string | null;
   onSelectDate: (dateKey: string) => void;
+  syncFailed: boolean;
   lastUpdatedAt: string | null;
 };
 
@@ -86,6 +110,7 @@ export default function BookingCalendar({
   promoDates,
   selectedDate,
   onSelectDate,
+  syncFailed,
   lastUpdatedAt,
 }: BookingCalendarProps) {
   const year = activeMonth.getFullYear();
@@ -133,8 +158,10 @@ export default function BookingCalendar({
         </button>
       </div>
 
-      <p className="mb-3 text-center text-[11px] text-zinc-500">
-        Update terakhir: {lastUpdatedAt ? new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(lastUpdatedAt)) : "-"}
+      <p className="mx-auto mb-3 flex w-fit items-center rounded-full bg-pink-50 px-2.5 py-1 text-[10px] font-medium text-zinc-700">
+        <span aria-hidden="true" className={`mr-1.5 size-1.5 rounded-full ${syncFailed ? "bg-amber-500" : "bg-emerald-500"}`} />
+        {syncFailed ? "Pembaruan tertunda" : "Diperbarui otomatis"}
+        {lastUpdatedAt && <UpdateAge timestamp={lastUpdatedAt} />}
       </p>
 
       <ul aria-label="Keterangan kalender" className="grid grid-cols-3 gap-1 text-[10px] min-[380px]:flex min-[380px]:justify-between min-[380px]:gap-0.5 min-[380px]:text-[9.5px] min-[420px]:text-[10px] font-medium [&>li]:whitespace-nowrap [&>li]:flex [&>li]:items-center [&>li]:justify-center [&>li]:gap-0.5 [&>li]:rounded-full [&>li]:px-0.5 min-[380px]:[&>li]:px-1 [&>li]:py-1">

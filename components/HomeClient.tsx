@@ -22,6 +22,8 @@ import { CAMERAS, type CalendarDayStatus } from "@/lib/cameras";
 type HomeClientProps = {
   initialCameraBookings: Record<string, CalendarDayStatus>;
   initialLastUpdatedAt: string | null;
+  initialPromos: Pick<PromoCampaign, "dateKey" | "notes">[];
+  initialAnnouncement: string | null;
 };
 
 type PromoResponse = {
@@ -106,6 +108,8 @@ const poppins = Poppins({
 export default function HomeClient({
   initialCameraBookings,
   initialLastUpdatedAt,
+  initialPromos,
+  initialAnnouncement,
 }: HomeClientProps) {
   const scrollViewportRef = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
@@ -128,12 +132,12 @@ export default function HomeClient({
   const cameraBookings = initialCameraBookings;
   const lastUpdatedAt = initialLastUpdatedAt;
 
-  const [announcementText, setAnnouncementText] = useState<string | null>(null);
+  const [announcementText, setAnnouncementText] = useState(initialAnnouncement);
   const [popupBanner, setPopupBanner] = useState<PopupBannerRecord | null>(null);
   const [showPopupBanner, setShowPopupBanner] = useState(false);
-  const [promoDates, setPromoDates] = useState<string[]>([]);
-  const [promoRows, setPromoRows] = useState<PromoCampaign[]>([]);
-
+  const [promoRows, setPromoRows] = useState(initialPromos);
+  const promoDates = promoRows.map(row => row.dateKey);
+  const [syncFailed, setSyncFailed] = useState(false);
   const [today, setToday] = useState(todayInJakarta);
   const [activeMonth, setActiveMonth] = useState(() => new Date(today.slice(0, 7) + "-01T00:00:00"));
 
@@ -175,11 +179,7 @@ export default function HomeClient({
       const json = (await response.json()) as PromoResponse;
       if (!response.ok) throw new Error(json.error || "Gagal memuat promo.");
 
-      const nextPromoDates = (json.rows || [])
-        .filter((row) => row.active && row.quotaRemaining > 0)
-        .map((row) => row.dateKey);
-      setPromoRows(json.rows || []);
-      setPromoDates(nextPromoDates);
+      setPromoRows((json.rows || []).filter(row => row.active && row.quotaRemaining > 0));
     } catch {
       // ignore promo loading failure
     }
@@ -228,8 +228,7 @@ export default function HomeClient({
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadPromos(controller.signal);
-    const interval = window.setInterval(() => void loadPromos(), 60 * 1000);
+    const interval = window.setInterval(() => void loadPromos(controller.signal), 60 * 1000);
     return () => {
       controller.abort();
       window.clearInterval(interval);
@@ -238,8 +237,7 @@ export default function HomeClient({
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadAnnouncement(controller.signal);
-    const interval = window.setInterval(() => void loadAnnouncement(), 15 * 1000);
+    const interval = window.setInterval(() => void loadAnnouncement(controller.signal), 15 * 1000);
     return () => {
       controller.abort();
       window.clearInterval(interval);
@@ -298,14 +296,15 @@ export default function HomeClient({
         const response = await fetch("/api/bookings/meta", {
           cache: "no-store", signal: controller.signal,
         });
-        if (!response.ok) return;
+        if (!response.ok) throw new Error("Booking sync failed");
         const meta = (await response.json()) as MetaResponse;
+        setSyncFailed(false);
         if (meta.lastUpdatedAt && meta.lastUpdatedAt !== lastUpdatedAt) {
           // Fetch fresh server props without remounting the booking form.
           router.refresh();
         }
       } catch {
-        // Retry on the next poll.
+        if (!controller.signal.aborted) setSyncFailed(true);
       } finally {
         checking = false;
       }
@@ -323,65 +322,6 @@ export default function HomeClient({
       window.removeEventListener("storage", onStorage);
     };
   }, [lastUpdatedAt, router]);
-
-  useEffect(() => {
-    const viewport = scrollViewportRef.current;
-    if (!viewport) return;
-
-    let startY: number | null = null;
-    let startScrollTop = 0;
-    let triggerDirection: "top" | "bottom" | null = null;
-    let refreshing = false;
-    const threshold = 90;
-
-    const onTouchStart = (event: TouchEvent) => {
-      if (selectedDate) return;
-      if (event.touches.length !== 1) return;
-      startY = event.touches[0].clientY;
-      startScrollTop = viewport.scrollTop;
-      triggerDirection = null;
-    };
-
-    const onTouchMove = (event: TouchEvent) => {
-      if (startY === null || refreshing || selectedDate) return;
-      const currentY = event.touches[0].clientY;
-      const deltaY = currentY - startY;
-      const maxScrollTop = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
-      const isAtTop = startScrollTop <= 2;
-      const isAtBottom = startScrollTop >= maxScrollTop - 2;
-
-      if (isAtTop && deltaY > threshold) {
-        triggerDirection = "top";
-      } else if (isAtBottom && deltaY < -threshold) {
-        triggerDirection = "bottom";
-      } else {
-        triggerDirection = null;
-      }
-    };
-
-    const onTouchEnd = () => {
-      startY = null;
-      if (selectedDate) return;
-      if (!triggerDirection || refreshing) return;
-      refreshing = true;
-      setIsGestureRefreshing(true);
-      window.location.reload();
-    };
-
-    viewport.addEventListener("touchstart", onTouchStart, { passive: true });
-    viewport.addEventListener("touchmove", onTouchMove, { passive: true });
-    viewport.addEventListener("touchend", onTouchEnd, { passive: true });
-    viewport.addEventListener("touchcancel", onTouchEnd, { passive: true });
-
-    return () => {
-      viewport.removeEventListener("touchstart", onTouchStart);
-      viewport.removeEventListener("touchmove", onTouchMove);
-      viewport.removeEventListener("touchend", onTouchEnd);
-      viewport.removeEventListener("touchcancel", onTouchEnd);
-    };
-  }, [selectedDate]);
-
-  const [isGestureRefreshing, setIsGestureRefreshing] = useState(false);
 
   useEffect(() => {
     const shouldForceLockMobile = typeof window !== "undefined" && window.innerWidth < 640;
@@ -404,7 +344,7 @@ export default function HomeClient({
   }, [selectedDate, showCaraBook, showPricelist, showRules]);
 
   const selectedDateHasPromo = Boolean(selectedDate && promoDates.includes(selectedDate));
-  const selectedPromo = selectedDate ? promoRows.find((row) => row.dateKey === selectedDate && row.active && row.quotaRemaining > 0) : null;
+  const selectedPromo = selectedDate ? promoRows.find((row) => row.dateKey === selectedDate) : null;
 
   const cameraStates = useMemo(() => {
     if (!selectedDate) return [] as Array<{ key: CameraKey; status: "available" | "full" }>;
@@ -525,6 +465,7 @@ export default function HomeClient({
               promoDates={promoDates}
               selectedDate={selectedDate}
               onSelectDate={handleSelectDate}
+              syncFailed={syncFailed}
               lastUpdatedAt={lastUpdatedAt}
             />
 
@@ -543,11 +484,6 @@ export default function HomeClient({
               />
             )}
 
-            {isGestureRefreshing && (
-              <p className="text-center text-xs text-zinc-500">
-                Menyegarkan halaman...
-              </p>
-            )}
           </div>
         </div>
       </div>
