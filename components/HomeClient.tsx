@@ -76,6 +76,12 @@ function availabilityChanged(
   return [...Object.keys(before), ...Object.keys(after)].some(day => dayChanged(before[day], after[day]));
 }
 
+const jakartaDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });
+
+function todayInJakarta() {
+  return jakartaDate.format(new Date());
+}
+
 function toReadableDate(dateKey: string): string {
   const date = new Date(`${dateKey}T00:00:00`);
   return new Intl.DateTimeFormat("id-ID", {
@@ -126,14 +132,35 @@ export default function HomeClient({
   const [promoDates, setPromoDates] = useState<string[]>([]);
   const [promoRows, setPromoRows] = useState<PromoCampaign[]>([]);
 
-  const [activeMonth, setActiveMonth] = useState(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), 1);
-  });
+  const [today, setToday] = useState(todayInJakarta);
+  const [activeMonth, setActiveMonth] = useState(() => new Date(today.slice(0, 7) + "-01T00:00:00"));
 
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedTime, setSelectedTime] = useState("00:00");
   const [selectedCamera, setSelectedCamera] = useState<CameraKey | null>(null);
+
+  useEffect(() => {
+    const updateDay = () => {
+      const next = todayInJakarta();
+      if (next === today) return;
+      setToday(next);
+      const first = new Date(next.slice(0, 7) + "-01T00:00:00");
+      setActiveMonth(month => month < first ? first : month);
+      if (selectedDate && selectedDate < next) {
+        setSelectedDate(null);
+        setSelectedCamera(null);
+        setSelectedTime("00:00");
+      }
+    };
+    const midnight = Date.parse(today + "T00:00:00+07:00") + 86_400_000;
+    const timer = window.setTimeout(updateDay, midnight - Date.now() + 50);
+    document.addEventListener("visibilitychange", updateDay);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", updateDay);
+    };
+  }, [today, selectedDate]);
+
   const [showStickyBook, setShowStickyBook] = useState(false);
   const [showPricelist, setShowPricelist] = useState(false);
   const [showRules, setShowRules] = useState(false);
@@ -410,6 +437,7 @@ export default function HomeClient({
   }, [selectedDate, selectedDayStatus]);
 
   function handleSelectDate(dateKey: string) {
+    if (dateKey < todayInJakarta()) return;
     const nextStatus = cameraBookings[dateKey];
     if (nextStatus?.isHoliday) return;
     if (selectedDate === dateKey) {
@@ -503,6 +531,7 @@ export default function HomeClient({
 
           <div className="mt-3 space-y-3">
             <BookingCalendar
+              today={today}
               activeMonth={activeMonth}
               setActiveMonth={setActiveMonth}
               cameraBookings={cameraBookings}

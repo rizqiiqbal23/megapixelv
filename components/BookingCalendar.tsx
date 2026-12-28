@@ -54,6 +54,7 @@ function getDayTypeIcon(type: "empty" | "partial" | "full"): string {
 }
 
 type BookingCalendarProps = {
+  today: string;
   activeMonth: Date;
   setActiveMonth: (next: Date) => void;
   cameraBookings: CameraBookings;
@@ -64,6 +65,7 @@ type BookingCalendarProps = {
 };
 
 export default function BookingCalendar({
+  today,
   activeMonth,
   setActiveMonth,
   cameraBookings,
@@ -80,7 +82,7 @@ export default function BookingCalendar({
     year: "numeric",
   }).format(activeMonth);
 
-  const now = new Date();
+  const now = new Date(today + "T00:00:00");
   const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const maxMonthStart = new Date(now.getFullYear(), now.getMonth() + 2, 1);
   const canGoPrev = activeMonth.getTime() > currentMonthStart.getTime();
@@ -147,6 +149,22 @@ export default function BookingCalendar({
           }
 
           const dateKey = toDateKey(year, month, cell.day);
+          if (dateKey < today) {
+            return (
+              <button
+                key={cell.key}
+                type="button"
+                disabled
+                aria-label={dateKey + " sudah lewat"}
+                className="grid h-14 cursor-not-allowed place-items-center rounded-xl border border-[#f3e8ed] bg-linear-to-b from-[#fdf9fb] to-[#faf3f7] text-sm font-medium tabular-nums text-[#99818e]"
+              >
+                <span className="relative leading-none after:absolute after:inset-x-[-2px] after:top-1/2 after:h-px after:-rotate-12 after:rounded-full after:bg-[#c69aaf]">
+                  {cell.day}
+                </span>
+              </button>
+            );
+          }
+
           const status = cameraBookings[dateKey];
           const dayType = getDayType(status);
           const isSelected = selectedDate === dateKey;
